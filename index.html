@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Trị Thông Tin Phần Mềm</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== MÀN HÌNH XÁC THỰC (LOCK SCREEN) ==================== -->
+    <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200 fade-in">
+            <!-- Header giả lập hệ thống quản trị -->
+            <div class="bg-slate-800 px-6 py-6 text-center border-b border-slate-700">
+                <div class="w-14 h-14 bg-indigo-600/20 text-indigo-400 rounded-xl flex items-center justify-center mx-auto mb-3 border border-indigo-500/30">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-bold text-white tracking-wide uppercase">Quản Trị Thông Tin Phần Mềm</h1>
+                <p id="lockSubtitle" class="text-slate-400 text-xs mt-1.5">Nhập mã định danh quản trị để truy cập hệ thống</p>
+            </div>
+
+            <!-- Form nhập mã -->
+            <form id="authForm" class="p-6 space-y-5">
+                <div>
+                    <label for="cccdInput" class="block text-sm font-medium text-slate-700 mb-1.5">Mã xác thực truy cập</label>
+                    <div class="relative">
+                        <input type="password" id="cccdInput" inputmode="numeric" maxlength="12" placeholder="Nhập mã xác thực..." required
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-mono text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                        <button type="button" id="toggleCccdVis" title="Hiện/Ẩn mã"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                            <svg id="eyeIconLock" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="authErrorMsg" class="text-red-600 text-xs mt-2 hidden font-medium"></p>
+                </div>
+
+                <button type="submit" id="authSubmitBtn"
+                    class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold rounded-xl shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                    <span>Xác nhận truy cập</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                    </svg>
+                </button>
+            </form>
+
+            <div class="bg-slate-50 px-6 py-3 border-t border-slate-100 text-center">
+                <p class="text-[11px] text-slate-400">Hệ thống bảo mật nội bộ</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GIAO DIỆN CHÍNH SAU KHI MỞ KHÓA ==================== -->
+    <div id="mainApp" class="hidden flex-1 flex flex-col">
+        <!-- Thanh điều hướng trên cùng -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 bg-indigo-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                        </svg>
+                    </div>
+                    <div class="truncate">
+                        <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Quản Trị Thông Tin Phần Mềm</h1>
+                        <p class="text-[11px] text-slate-500 hidden sm:block">Kho lưu trữ tài khoản &amp; mật khẩu cá nhân</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- Nút Nhập CSV từ Trình duyệt -->
+                    <button onclick="openCsvModal()" title="Nhập mật khẩu từ Chrome, Cốc Cốc, Edge (.csv)"
+                        class="p-2.5 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition flex items-center gap-1.5 text-sm font-semibold border border-emerald-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span class="hidden sm:inline">Nhập CSV Trình duyệt</span>
+                    </button>
+
+                    <!-- Nút Trạng thái Đồng bộ Đám mây -->
+                    <button onclick="openCloudModal()" id="cloudStatusBtn" title="Cấu hình đồng bộ trực tuyến Máy tính & Điện thoại"
+                        class="p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition flex items-center gap-1.5 text-sm font-medium border border-slate-200">
+                        <span id="cloudDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <span id="cloudLabel" class="hidden md:inline">Lưu cục bộ</span>
+                    </button>
+
+                    <button onclick="openBackupModal()" title="Sao lưu & Khôi phục dữ liệu"
+                        class="p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition flex items-center gap-1.5 text-sm font-medium border border-slate-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        <span class="hidden md:inline">Sao lưu</span>
+                    </button>
+
+                    <button onclick="openChangeCccdModal()" title="Đổi mã truy cập"
+                        class="p-2.5 text-slate-600 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition flex items-center gap-1.5 text-sm font-medium border border-slate-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                        </svg>
+                        <span class="hidden md:inline">Đổi mã khóa</span>
+                    </button>
+
+                    <button onclick="lockSystem()" title="Khóa màn hình ngay"
+                        class="p-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl transition flex items-center gap-1.5 text-sm font-medium shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                        </svg>
+                        <span>Khóa lại</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Nội dung chính -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+            
+            <!-- Thống kê nhanh & Nút thêm mới -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap items-center gap-3 sm:gap-6">
+                    <div>
+                        <span class="text-xs text-slate-500 block">Tổng tài khoản</span>
+                        <span id="statTotal" class="text-xl font-bold text-slate-900">0</span>
+                    </div>
+                    <div class="h-8 w-px bg-slate-200"></div>
+                    <div>
+                        <span class="text-xs text-slate-500 block">Trang web</span>
+                        <span id="statWeb" class="text-xl font-bold text-indigo-600">0</span>
+                    </div>
+                    <div class="h-8 w-px bg-slate-200"></div>
+                    <div>
+                        <span class="text-xs text-slate-500 block">Hòm thư (Email)</span>
+                        <span id="statMail" class="text-xl font-bold text-emerald-600">0</span>
+                    </div>
+                    <div class="h-8 w-px bg-slate-200 hidden sm:block"></div>
+                    <div class="hidden sm:block">
+                        <span class="text-xs text-slate-500 block">Khác</span>
+                        <span id="statOther" class="text-xl font-bold text-amber-600">0</span>
+                    </div>
+                </div>
+
+                <button onclick="openAccountModal()"
+                    class="w-full sm:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>Thêm tài khoản mới</span>
+                </button>
+            </div>
+
+            <!-- Thanh lọc phân loại & Tìm kiếm -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <!-- Các tab xem theo phân loại -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                    <button onclick="setFilterCategory('ALL')" data-cat="ALL"
+                        class="cat-btn active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-indigo-600 text-white shadow-sm">
+                        Tất cả
+                    </button>
+                    <button onclick="setFilterCategory('Trang web')" data-cat="Trang web"
+                        class="cat-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                        🌐 Trang web
+                    </button>
+                    <button onclick="setFilterCategory('Hòm thư')" data-cat="Hòm thư"
+                        class="cat-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                        ✉️ Hòm thư
+                    </button>
+                    <button onclick="setFilterCategory('Công việc / Cơ quan')" data-cat="Công việc / Cơ quan"
+                        class="cat-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                        💼 Công việc
+                    </button>
+                    <button onclick="setFilterCategory('Ngân hàng / Tài chính')" data-cat="Ngân hàng / Tài chính"
+                        class="cat-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                        💳 Ngân hàng
+                    </button>
+                    <button onclick="setFilterCategory('Khác')" data-cat="Khác"
+                        class="cat-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                        📁 Khác
+                    </button>
+                </div>
+
+                <!-- Ô tìm kiếm nhanh -->
+                <div class="relative w-full lg:w-80 shrink-0">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="searchInput" oninput="renderTable()" placeholder="Tìm tên, trang web, tài khoản..."
+                        class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+            </div>
+
+            <!-- Bảng dữ liệu tài khoản -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                                <th class="py-3.5 px-4 w-14 text-center">STT</th>
+                                <th class="py-3.5 px-4 w-36">Phân loại</th>
+                                <th class="py-3.5 px-4 min-w-[150px]">Tên</th>
+                                <th class="py-3.5 px-4 min-w-[180px]">Tên trang web / Hòm thư</th>
+                                <th class="py-3.5 px-4 min-w-[170px]">Tên đăng nhập</th>
+                                <th class="py-3.5 px-4 min-w-[180px]">Mật khẩu</th>
+                                <th class="py-3.5 px-4 min-w-[160px]">Ghi chú</th>
+                                <th class="py-3.5 px-4 w-28 text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="accountsTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Dữ liệu được render tự động bằng JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Trạng thái trống -->
+                <div id="emptyState" class="hidden py-14 px-4 text-center">
+                    <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-semibold text-slate-800">Chưa có dữ liệu tài khoản nào</h3>
+                    <p class="text-sm text-slate-500 mt-1">Bấm nút <strong>"Thêm tài khoản mới"</strong> hoặc <strong>"Nhập CSV Trình duyệt"</strong> để thêm dữ liệu.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL NHẬP FILE CSV TỪ CHROME / CỐC CỐC / EDGE ==================== -->
+    <div id="csvModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <h3 class="text-base font-bold text-slate-900">Nhập mật khẩu từ Chrome / Cốc Cốc / Edge</h3>
+                </div>
+                <button onclick="closeCsvModal()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-600 space-y-1.5">
+                    <p class="font-semibold text-slate-800">Cách lấy tệp CSV từ trình duyệt máy tính:</p>
+                    <p>• <strong>Chrome / Cốc Cốc / Edge:</strong> Vào <em>Cài đặt</em> → <em>Trình quản lý mật khẩu</em> → <em>Cài đặt (hoặc dấu 3 chấm)</em> → <em>Xuất mật khẩu (Export passwords)</em> để tải tệp <code>.csv</code> về máy.</p>
+                    <p>• Hệ thống sẽ tự động phân loại <strong>Hòm thư</strong> hay <strong>Trang web</strong> và bỏ qua các tài khoản đã tồn tại.</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Chọn tệp CSV từ máy tính / điện thoại:</label>
+                    <input type="file" id="csvFileInput" accept=".csv,text/csv" onchange="handleCsvUpload(event)"
+                        class="block w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer border border-slate-200 rounded-xl p-1.5">
+                </div>
+
+                <div id="csvPreviewBox" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-900">
+                    <p id="csvSummaryText" class="font-medium"></p>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeCsvModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                    <button type="button" id="confirmCsvBtn" onclick="confirmCsvImport()" disabled
+                        class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-semibold rounded-xl">Lưu vào danh sách</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL ĐỒNG BỘ TRỰC TUYẾN (SUPABASE / GITHUB PAGES) ==================== -->
+    <div id="cloudModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Đồng bộ trực tuyến với Supabase</h3>
+                <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-900 space-y-1">
+                    <p class="font-bold">Cơ chế hoạt động: GitHub Pages + Supabase</p>
+                    <p>Trang web chạy trên <strong>GitHub Pages</strong>, còn toàn bộ dữ liệu thêm/sửa/xóa sẽ tự động lưu trực tuyến lên <strong>Supabase</strong> để bạn mở trên cả máy tính và điện thoại đều thấy ngay.</p>
+                </div>
+
+                <div class="text-xs text-slate-600 space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <p class="font-semibold text-slate-800">Hướng dẫn thiết lập Supabase (chỉ làm 1 lần):</p>
+                    <p>1. Đăng nhập <strong>supabase.com</strong> → Tạo dự án mới (New Project).</p>
+                    <p>2. Vào mục <strong>SQL Editor</strong> → Dán đoạn lệnh tạo bảng bên dưới và bấm <strong>Run</strong>:</p>
+                    <div class="relative">
+                        <pre id="sqlSetupCode" class="bg-slate-800 text-emerald-300 p-2.5 rounded-lg text-[11px] overflow-x-auto font-mono">create table if not exists public.password_vaults (
+  vault_key text primary key,
+  accounts jsonb not null default '[]'::jsonb,
+  updated_at timestamptz default now()
+);
+alter table public.password_vaults disable row level security;</pre>
+                        <button type="button" onclick="copyText(document.getElementById('sqlSetupCode').textContent, 'Đã sao chép lệnh SQL!')"
+                            class="absolute top-1.5 right-1.5 px-2 py-1 bg-slate-700 hover:bg-slate-600 text-white text-[10px] rounded">Sao chép SQL</button>
+                    </div>
+                    <p>3. Vào <strong>Project Settings → API</strong> → Lấy <strong>Project URL</strong> và <strong>anon public key</strong> dán vào 2 ô dưới:</p>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL:</label>
+                        <input type="url" id="supabaseUrlInput" placeholder="https://xxxxxxxxxxxx.supabase.co"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key:</label>
+                        <input type="text" id="supabaseKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <p id="cloudConfigError" class="text-xs text-red-600 hidden font-medium"></p>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <button type="button" onclick="disconnectCloud()" class="text-xs text-red-600 hover:underline font-medium">Ngắt kết nối Supabase</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeCloudModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Đóng</button>
+                        <button type="button" onclick="saveCloudConfig()" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl">Lưu & Kết nối</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL THÊM / SỬA TÀI KHOẢN ==================== -->
+    <div id="accountModal" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h2 id="modalTitle" class="text-lg font-bold text-slate-900">Thêm tài khoản mới</h2>
+                <button onclick="closeAccountModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <form id="accountForm" class="p-6 space-y-4">
+                <input type="hidden" id="editAccountId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Phân loại <span class="text-red-500">*</span></label>
+                        <select id="fieldCategory" required onchange="updatePlatformLabel()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Trang web">🌐 Trang web</option>
+                            <option value="Hòm thư">✉️ Hòm thư</option>
+                            <option value="Công việc / Cơ quan">💼 Công việc / Cơ quan</option>
+                            <option value="Ngân hàng / Tài chính">💳 Ngân hàng / Tài chính</option>
+                            <option value="Khác">📁 Khác</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Tên gợi nhớ <span class="text-red-500">*</span></label>
+                        <input type="text" id="fieldName" required placeholder="VD: Gmail cá nhân, Cổng DVC..."
+                            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label id="platformLabel" class="block text-sm font-medium text-slate-700 mb-1">Tên trang web hoặc tên hòm thư <span class="text-red-500">*</span></label>
+                    <input type="text" id="fieldPlatform" required placeholder="VD: https://mail.google.com hoặc Gmail"
+                        class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Tên đăng nhập <span class="text-red-500">*</span></label>
+                        <input type="text" id="fieldUsername" required placeholder="Email, SĐT hoặc username..."
+                            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Mật khẩu <span class="text-red-500">*</span></label>
+                        <div class="relative">
+                            <input type="text" id="fieldPassword" required placeholder="Nhập mật khẩu..."
+                                class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="button" onclick="generateRandomPassword()" title="Tạo mật khẩu mạnh ngẫu nhiên"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 p-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Ghi chú</label>
+                    <textarea id="fieldNote" rows="2" placeholder="Câu hỏi bảo mật, mã PIN, thông tin bổ sung..."
+                        class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeAccountModal()"
+                        class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy bỏ</button>
+                    <button type="submit"
+                        class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">Lưu thông tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL XÁC NHẬN XÓA ==================== -->
+    <div id="deleteModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-6 text-center space-y-4 fade-in">
+            <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-900">Xác nhận xóa tài khoản?</h3>
+                <p id="deleteTargetName" class="text-sm text-slate-500 mt-1">Thông tin này sẽ bị xóa khỏi danh sách lưu trữ.</p>
+            </div>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-sm transition">Hủy</button>
+                <button id="confirmDeleteBtn" class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-sm transition">Xóa ngay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL ĐỔI MÃ KHÓA ==================== -->
+    <div id="changeCccdModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Thay đổi mã xác thực truy cập</h3>
+                <button onclick="closeChangeCccdModal()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form id="changeCccdForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Mã xác thực hiện tại</label>
+                    <input type="password" id="oldCccdInput" inputmode="numeric" maxlength="12" required
+                        class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Mã xác thực mới (12 chữ số)</label>
+                    <input type="text" id="newCccdInput" inputmode="numeric" maxlength="12" required
+                        class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <p id="changeCccdError" class="text-xs text-red-600 hidden font-medium"></p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeChangeCccdModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                    <button type="submit" class="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">Cập nhật mã mới</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL SAO LƯU & KHÔI PHỤC ==================== -->
+    <div id="backupModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Sao lưu & Khôi phục dữ liệu</h3>
+                <button onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-800">
+                    Dữ liệu đang được lưu trực tiếp trên trình duyệt máy này. Bạn nên xuất tệp dự phòng định kỳ để tránh mất dữ liệu khi xóa lịch sử trình duyệt hoặc đổi máy tính.
+                </div>
+
+                <div class="space-y-2">
+                    <h4 class="text-sm font-semibold text-slate-800">1. Xuất tệp sao lưu (.json)</h4>
+                    <button onclick="exportData()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>Tải xuống tệp dữ liệu</span>
+                    </button>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4 space-y-2">
+                    <h4 class="text-sm font-semibold text-slate-800">2. Nhập lại từ tệp sao lưu</h4>
+                    <input type="file" id="importFileInput" accept=".json" onchange="importData(event)"
+                        class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo nổi (Toast) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span id="toastMsg">Đã sao chép!</span>
+    </div>
+
+    <script>
+        // ==================== KHÓA LƯU TRỮ CỤC BỘ & CẤU HÌNH SUPABASE MẶC ĐỊNH ====================
+        const STORAGE_KEYS = {
+            CCCD_HASH: 'qt_pm_cccd_key_v1',
+            ACCOUNTS: 'qt_pm_accounts_data_v1',
+            SUPABASE_CFG: 'qt_pm_supabase_cfg_v1'
+        };
+        const DEFAULT_ACCESS_CODE = '035091005725';
+        const DEFAULT_SUPABASE_CONFIG = {
+            url: 'https://hhhbhfqobohbwuofyicx.supabase.co',
+            key: 'sb_publishable_wnOhmHqk6L0oCLZIhr4LVA_gp70_UJw'
+        };
+
+        // Trạng thái ứng dụng
+        let accounts = [];
+        let currentCategory = 'ALL';
+        let visiblePasswords = new Set(); // Lưu ID các dòng đang mở mắt xem mật khẩu
+        let pendingDeleteId = null;
+        let parsedCsvAccounts = [];
+        let supabaseCfg = { ...DEFAULT_SUPABASE_CONFIG };
+        let syncPollingTimer = null;
+        let isSavingToCloud = false;
+
+        // ==================== KHỞI TẠO HỆ THỐNG ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAuthSetup();
+            setupEventListeners();
+        });
+
+        // Khởi tạo mã mặc định nếu chưa có trong bộ nhớ
+        function checkAuthSetup() {
+            const savedCccd = localStorage.getItem(STORAGE_KEYS.CCCD_HASH);
+            if (!savedCccd) {
+                localStorage.setItem(STORAGE_KEYS.CCCD_HASH, btoa(DEFAULT_ACCESS_CODE));
+                initSampleDataIfEmpty();
+            }
+        }
+
+        // Khởi tạo dữ liệu mẫu ban đầu nếu kho lưu trữ trống
+        function initSampleDataIfEmpty() {
+            const existing = localStorage.getItem(STORAGE_KEYS.ACCOUNTS);
+            if (!existing) {
+                const sample = [
+                    {
+                        id: 'acc_sample_1',
+                        category: 'Hòm thư',
+                        name: 'Gmail Cá Nhân (Mẫu)',
+                        platform: 'https://mail.google.com',
+                        username: 'nguoidung.mau@gmail.com',
+                        password: 'MatKhauMau@123',
+                        note: 'Tài khoản minh họa - bạn có thể sửa hoặc xóa'
+                    },
+                    {
+                        id: 'acc_sample_2',
+                        category: 'Trang web',
+                        name: 'Cổng Dịch Vụ Công (Mẫu)',
+                        platform: 'https://dichvucong.gov.vn',
+                        username: '035091005725',
+                        password: 'Dvc@2026Secure',
+                        note: 'Đăng nhập bằng định danh điện tử'
+                    }
+                ];
+                localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(sample));
+            }
+        }
+
+        // Tải danh sách tài khoản từ bộ nhớ trình duyệt
+        function loadAccounts() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.ACCOUNTS);
+                accounts = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                accounts = [];
+            }
+        }
+
+        // Lưu danh sách tài khoản vào bộ nhớ trình duyệt và đồng bộ lên Supabase nếu đang bật
+        function persistAccounts() {
+            localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+            syncToCloudIfActive();
+        }
+
+        function setupEventListeners() {
+            // Chỉ cho phép nhập số vào ô xác thực
+            const cccdInput = document.getElementById('cccdInput');
+            cccdInput.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/\D/g, '');
+                document.getElementById('authErrorMsg').classList.add('hidden');
+            });
+
+            // Nút hiện/ẩn mã ở màn hình khóa
+            document.getElementById('toggleCccdVis').addEventListener('click', () => {
+                cccdInput.type = cccdInput.type === 'password' ? 'text' : 'password';
+            });
+
+            // Xử lý xác thực truy cập
+            document.getElementById('authForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const inputVal = cccdInput.value.trim();
+                const errorEl = document.getElementById('authErrorMsg');
+                const savedCccd = localStorage.getItem(STORAGE_KEYS.CCCD_HASH) || btoa(DEFAULT_ACCESS_CODE);
+
+                if (btoa(inputVal) === savedCccd) {
+                    unlockSystem();
+                } else {
+                    errorEl.textContent = 'Mã xác thực không chính xác. Truy cập bị từ chối.';
+                    errorEl.classList.remove('hidden');
+                    cccdInput.value = '';
+                    cccdInput.focus();
+                }
+            });
+
+            // Xử lý lưu tài khoản (Thêm / Sửa)
+            document.getElementById('accountForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveAccount();
+            });
+
+            // Xử lý xác nhận xóa
+            document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+                if (pendingDeleteId) {
+                    accounts = accounts.filter(acc => acc.id !== pendingDeleteId);
+                    persistAccounts();
+                    renderTable();
+                    closeDeleteModal();
+                    showToast('Đã xóa tài khoản!');
+                }
+            });
+
+            // Xử lý đổi mã khóa
+            document.getElementById('changeCccdForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const oldVal = document.getElementById('oldCccdInput').value.trim();
+                const newVal = document.getElementById('newCccdInput').value.trim();
+                const errEl = document.getElementById('changeCccdError');
+                const savedCccd = localStorage.getItem(STORAGE_KEYS.CCCD_HASH) || btoa(DEFAULT_ACCESS_CODE);
+
+                if (btoa(oldVal) !== savedCccd) {
+                    errEl.textContent = 'Mã xác thực hiện tại không đúng.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (!/^\d{12}$/.test(newVal)) {
+                    errEl.textContent = 'Mã xác thực mới phải gồm đúng 12 chữ số.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                localStorage.setItem(STORAGE_KEYS.CCCD_HASH, btoa(newVal));
+                closeChangeCccdModal();
+                showToast('Đã cập nhật mã xác thực mới!');
+            });
+        }
+
+        // ==================== MỞ KHÓA & KHÓA MÀN HÌNH ====================
+        function unlockSystem() {
+            loadAccounts();
+            document.getElementById('lockScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('cccdInput').value = '';
+            initCloudSyncIfConfigured();
+            renderTable();
+        }
+
+        function lockSystem() {
+            visiblePasswords.clear();
+            if (syncPollingTimer) {
+                clearInterval(syncPollingTimer);
+                syncPollingTimer = null;
+            }
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('lockScreen').classList.remove('hidden');
+            document.getElementById('cccdInput').value = '';
+            document.getElementById('authErrorMsg').classList.add('hidden');
+            checkAuthSetup();
+        }
+        // ==================== ĐỒNG BỘ TRỰC TUYẾN QUA SUPABASE REST API ====================
+        function getVaultKey() {
+            return 'vault_' + (localStorage.getItem(STORAGE_KEYS.CCCD_HASH) || btoa(DEFAULT_ACCESS_CODE)).replace(/[^a-zA-Z0-9]/g, '');
+        }
+
+        async function initCloudSyncIfConfigured() {
+            const rawCfg = localStorage.getItem(STORAGE_KEYS.SUPABASE_CFG);
+            if (rawCfg) {
+                try {
+                    const parsed = JSON.parse(rawCfg);
+                    supabaseCfg = (parsed && parsed.url && parsed.key) ? parsed : { ...DEFAULT_SUPABASE_CONFIG };
+                } catch (e) {
+                    supabaseCfg = { ...DEFAULT_SUPABASE_CONFIG };
+                }
+            } else {
+                // Tự động sử dụng cấu hình Supabase đã nhúng sẵn cho mọi thiết bị (máy tính & điện thoại)
+                supabaseCfg = { ...DEFAULT_SUPABASE_CONFIG };
+            }
+
+            if (!supabaseCfg || !supabaseCfg.url || !supabaseCfg.key) {
+                updateCloudBadge(false);
+                return;
+            }
+
+            try {
+                await fetchFromSupabase(true);
+
+                // Tự động kiểm tra dữ liệu mới mỗi 8 giây khi mở trên nhiều thiết bị
+                if (syncPollingTimer) clearInterval(syncPollingTimer);
+                syncPollingTimer = setInterval(() => {
+                    if (!isSavingToCloud) fetchFromSupabase(false);
+                }, 8000);
+            } catch (e) {
+                updateCloudBadge(false, 'Lỗi cấu hình');
+            }
+        }
+
+        async function fetchFromSupabase(isInitial = false) {
+            if (!supabaseCfg) return;
+            const vaultKey = getVaultKey();
+            const endpoint = `${supabaseCfg.url.replace(/\/$/, '')}/rest/v1/password_vaults?vault_key=eq.${encodeURIComponent(vaultKey)}&select=accounts`;
+            try {
+                const res = await fetch(endpoint, {
+                    headers: {
+                        'apikey': supabaseCfg.key,
+                        'Authorization': `Bearer ${supabaseCfg.key}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const rows = await res.json();
+                updateCloudBadge(true);
+
+                if (Array.isArray(rows) && rows.length > 0 && Array.isArray(rows[0].accounts)) {
+                    const cloudList = rows[0].accounts;
+                    if (JSON.stringify(cloudList) !== JSON.stringify(accounts)) {
+                        accounts = cloudList;
+                        localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+                        renderTable();
+                    }
+                } else if (isInitial && accounts.length > 0) {
+                    // Đẩy dữ liệu hiện có trên máy lên Supabase nếu bảng chưa có bản ghi
+                    await syncToCloudIfActive();
+                }
+            } catch (err) {
+                console.error('Lỗi tải dữ liệu Supabase:', err);
+                updateCloudBadge(false, 'Lỗi kết nối');
+            }
+        }
+
+        async function syncToCloudIfActive() {
+            if (!supabaseCfg) return;
+            isSavingToCloud = true;
+            const vaultKey = getVaultKey();
+            const endpoint = `${supabaseCfg.url.replace(/\/$/, '')}/rest/v1/password_vaults`;
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'apikey': supabaseCfg.key,
+                        'Authorization': `Bearer ${supabaseCfg.key}`,
+                        'Content-Type': 'application/json',
+                        'Prefer': 'resolution=merge-duplicates'
+                    },
+                    body: JSON.stringify({
+                        vault_key: vaultKey,
+                        accounts: accounts,
+                        updated_at: new Date().toISOString()
+                    })
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                updateCloudBadge(true);
+            } catch (err) {
+                console.error('Lỗi lưu dữ liệu Supabase:', err);
+                updateCloudBadge(false, 'Lỗi lưu online');
+                showToast('Cảnh báo: Chưa đồng bộ được lên Supabase!');
+            } finally {
+                isSavingToCloud = false;
+            }
+        }
+
+        function updateCloudBadge(isOnline, customText = '') {
+            const dot = document.getElementById('cloudDot');
+            const label = document.getElementById('cloudLabel');
+            if (!dot || !label) return;
+            if (isOnline) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+                label.textContent = 'Supabase Online';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+                label.textContent = customText || 'Lưu cục bộ';
+            }
+        }
+
+        function openCloudModal() {
+            const raw = localStorage.getItem(STORAGE_KEYS.SUPABASE_CFG);
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    document.getElementById('supabaseUrlInput').value = parsed.url || DEFAULT_SUPABASE_CONFIG.url;
+                    document.getElementById('supabaseKeyInput').value = parsed.key || DEFAULT_SUPABASE_CONFIG.key;
+                } catch {
+                    document.getElementById('supabaseUrlInput').value = DEFAULT_SUPABASE_CONFIG.url;
+                    document.getElementById('supabaseKeyInput').value = DEFAULT_SUPABASE_CONFIG.key;
+                }
+            } else {
+                document.getElementById('supabaseUrlInput').value = DEFAULT_SUPABASE_CONFIG.url;
+                document.getElementById('supabaseKeyInput').value = DEFAULT_SUPABASE_CONFIG.key;
+            }
+            document.getElementById('cloudConfigError').classList.add('hidden');
+            const modal = document.getElementById('cloudModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCloudModal() {
+            const modal = document.getElementById('cloudModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveCloudConfig() {
+            const url = document.getElementById('supabaseUrlInput').value.trim();
+            const key = document.getElementById('supabaseKeyInput').value.trim();
+            const errEl = document.getElementById('cloudConfigError');
+            errEl.classList.add('hidden');
+
+            if (!url.startsWith('https://') || !key) {
+                errEl.textContent = 'Vui lòng nhập đầy đủ Project URL (bắt đầu bằng https://) và Anon Public Key.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            localStorage.setItem(STORAGE_KEYS.SUPABASE_CFG, JSON.stringify({ url, key }));
+            closeCloudModal();
+            showToast('Đang kết nối với Supabase...');
+            await initCloudSyncIfConfigured();
+        }
+
+        function disconnectCloud() {
+            localStorage.removeItem(STORAGE_KEYS.SUPABASE_CFG);
+            supabaseCfg = null;
+            if (syncPollingTimer) {
+                clearInterval(syncPollingTimer);
+                syncPollingTimer = null;
+            }
+            updateCloudBadge(false);
+            closeCloudModal();
+            showToast('Đã ngắt kết nối Supabase, chuyển sang lưu cục bộ.');
+        }
+
+        // ==================== NHẬP DỮ LIỆU TỪ FILE CSV (CHROME / CỐC CỐC / EDGE) ====================
+        function openCsvModal() {
+            parsedCsvAccounts = [];
+            document.getElementById('csvFileInput').value = '';
+            document.getElementById('csvPreviewBox').classList.add('hidden');
+            document.getElementById('confirmCsvBtn').disabled = true;
+            const modal = document.getElementById('csvModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCsvModal() {
+            const modal = document.getElementById('csvModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function parseCsvLine(line) {
+            const result = [];
+            let cur = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        cur += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === ',' && !inQuotes) {
+                    result.push(cur);
+                    cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            result.push(cur);
+            return result;
+        }
+
+        function handleCsvUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target.result.replace(/^\uFEFF/, ''); // Xóa BOM nếu có
+                const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+                if (lines.length < 2) {
+                    showToast('Tệp CSV trống hoặc không có dữ liệu!');
+                    return;
+                }
+
+                const headers = parseCsvLine(lines[0]).map(h => h.trim().toLowerCase());
+                const idxName = headers.findIndex(h => h === 'name' || h === 'tên' || h === 'title');
+                const idxUrl = headers.findIndex(h => h === 'url' || h === 'website' || h === 'trang web');
+                const idxUser = headers.findIndex(h => h === 'username' || h === 'login' || h === 'tên đăng nhập');
+                const idxPass = headers.findIndex(h => h === 'password' || h === 'mật khẩu');
+                const idxNote = headers.findIndex(h => h === 'note' || h === 'notes' || h === 'ghi chú');
+
+                if (idxUser === -1 || idxPass === -1) {
+                    showToast('Không nhận diện được cột username/password trong tệp CSV!');
+                    return;
+                }
+
+                parsedCsvAccounts = [];
+                let duplicateCount = 0;
+
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = parseCsvLine(lines[i]);
+                    const username = (cols[idxUser] || '').trim();
+                    const password = cols[idxPass] || '';
+                    if (!username && !password) continue;
+
+                    const url = idxUrl !== -1 ? (cols[idxUrl] || '').trim() : '';
+                    let name = idxName !== -1 ? (cols[idxName] || '').trim() : '';
+                    const note = idxNote !== -1 ? (cols[idxNote] || '').trim() : 'Nhập từ tệp CSV trình duyệt';
+
+                    if (!name && url) {
+                        try {
+                            name = new URL(url).hostname.replace(/^www\./, '');
+                        } catch {
+                            name = url;
+                        }
+                    }
+                    if (!name) name = 'Tài khoản nhập từ CSV';
+
+                    // Kiểm tra trùng lặp (cùng platform và cùng username)
+                    const isDup = accounts.some(a =>
+                        a.username.toLowerCase() === username.toLowerCase() &&
+                        a.platform.toLowerCase() === (url || name).toLowerCase()
+                    );
+                    if (isDup) {
+                        duplicateCount++;
+                        continue;
+                    }
+
+                    // Tự động phân loại Hòm thư vs Trang web
+                    const lowerCheck = (name + ' ' + url).toLowerCase();
+                    let category = 'Trang web';
+                    if (/(mail|gmail|outlook|yahoo|ymail|webmail|proton|icloud)/.test(lowerCheck)) {
+                        category = 'Hòm thư';
+                    } else if (/(bank|nganhang|vcb|vietcombank|bidv|techcombank|mbbank|acb|vpbank|tpbank|agribank)/.test(lowerCheck)) {
+                        category = 'Ngân hàng / Tài chính';
+                    }
+
+                    parsedCsvAccounts.push({
+                        id: 'acc_' + Date.now() + '_' + i,
+                        category,
+                        name,
+                        platform: url || name,
+                        username,
+                        password,
+                        note
+                    });
+                }
+
+                const previewBox = document.getElementById('csvPreviewBox');
+                const summaryText = document.getElementById('csvSummaryText');
+                previewBox.classList.remove('hidden');
+                summaryText.textContent = `Đã đọc thành công ${parsedCsvAccounts.length} tài khoản mới từ tệp CSV` +
+                    (duplicateCount > 0 ? ` (đã tự động bỏ qua ${duplicateCount} tài khoản trùng lặp).` : '.');
+
+                document.getElementById('confirmCsvBtn').disabled = parsedCsvAccounts.length === 0;
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function confirmCsvImport() {
+            if (parsedCsvAccounts.length === 0) return;
+            accounts = [...accounts, ...parsedCsvAccounts];
+            persistAccounts();
+            renderTable();
+            const count = parsedCsvAccounts.length;
+            closeCsvModal();
+            showToast(`Đã lưu ${count} tài khoản từ tệp CSV!`);
+        }
+
+        function updateStats() {
+            document.getElementById('statTotal').textContent = accounts.length;
+            document.getElementById('statWeb').textContent = accounts.filter(a => a.category === 'Trang web').length;
+            document.getElementById('statMail').textContent = accounts.filter(a => a.category === 'Hòm thư').length;
+            document.getElementById('statOther').textContent = accounts.filter(a => a.category !== 'Trang web' && a.category !== 'Hòm thư').length;
+        }
+
+        // ==================== HIỂN THỊ BẢNG & LỌC ====================
+        function setFilterCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'cat-btn active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-indigo-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'cat-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200';
+                }
+            });
+            renderTable();
+        }
+
+        function renderTable() {
+            updateStats();
+            const tbody = document.getElementById('accountsTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            const filtered = accounts.filter(item => {
+                const matchCat = currentCategory === 'ALL' || item.category === currentCategory;
+                const matchKey = !keyword ||
+                    item.name.toLowerCase().includes(keyword) ||
+                    item.platform.toLowerCase().includes(keyword) ||
+                    item.username.toLowerCase().includes(keyword) ||
+                    (item.note && item.note.toLowerCase().includes(keyword));
+                return matchCat && matchKey;
+            });
+
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach((item, index) => {
+                const isPassVisible = visiblePasswords.has(item.id);
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/90 transition group';
+
+                // Định dạng badge phân loại
+                let badgeClass = 'bg-slate-100 text-slate-700';
+                if (item.category === 'Trang web') badgeClass = 'bg-indigo-50 text-indigo-700 border border-indigo-200/70';
+                else if (item.category === 'Hòm thư') badgeClass = 'bg-emerald-50 text-emerald-700 border border-emerald-200/70';
+                else if (item.category === 'Công việc / Cơ quan') badgeClass = 'bg-blue-50 text-blue-700 border border-blue-200/70';
+                else if (item.category === 'Ngân hàng / Tài chính') badgeClass = 'bg-amber-50 text-amber-700 border border-amber-200/70';
+
+                // Kiểm tra xem platform có phải link không
+                const isUrl = /^https?:\/\//i.test(item.platform);
+                const platformHtml = isUrl
+                    ? `<a href="${escapeHtml(item.platform)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline font-medium inline-flex items-center gap-1 break-all">
+                        <span>${escapeHtml(item.platform)}</span>
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                       </a>`
+                    : `<span class="text-slate-700 font-medium break-all">${escapeHtml(item.platform)}</span>`;
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 text-center font-semibold text-slate-500">${index + 1}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${badgeClass}">${escapeHtml(item.category)}</span>
+                    </td>
+                    <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(item.name)}</td>
+                    <td class="py-3.5 px-4">${platformHtml}</td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200/80">
+                            <span class="font-mono text-xs text-slate-800 select-all break-all">${escapeHtml(item.username)}</span>
+                            <button onclick="copyText('${escapeJs(item.username)}', 'Đã sao chép tên đăng nhập')" title="Sao chép tên đăng nhập"
+                                class="text-slate-400 hover:text-indigo-600 p-1 rounded shrink-0 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center justify-between gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200/80">
+                            <span class="font-mono text-xs text-slate-800 break-all">${isPassVisible ? escapeHtml(item.password) : '••••••••••••'}</span>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button onclick="toggleRowPassword('${item.id}')" title="${isPassVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}"
+                                    class="text-slate-400 hover:text-slate-700 p-1 rounded transition">
+                                    ${isPassVisible
+                                        ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>`
+                                        : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`
+                                    }
+                                </button>
+                                <button onclick="copyText('${escapeJs(item.password)}', 'Đã sao chép mật khẩu')" title="Sao chép mật khẩu"
+                                    class="text-slate-400 hover:text-indigo-600 p-1 rounded transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-slate-600 max-w-xs">${escapeHtml(item.note || '—')}</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="openAccountModal('${item.id}')" title="Cập nhật / Sửa"
+                                class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            </button>
+                            <button onclick="promptDelete('${item.id}')" title="Xóa"
+                                class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleRowPassword(id) {
+            if (visiblePasswords.has(id)) {
+                visiblePasswords.delete(id);
+            } else {
+                visiblePasswords.add(id);
+            }
+            renderTable();
+        }
+
+        // ==================== MODAL THÊM / CẬP NHẬT ====================
+        function openAccountModal(id = null) {
+            const modal = document.getElementById('accountModal');
+            const title = document.getElementById('modalTitle');
+            const form = document.getElementById('accountForm');
+            form.reset();
+
+            if (id) {
+                const item = accounts.find(a => a.id === id);
+                if (!item) return;
+                title.textContent = 'Cập nhật thông tin tài khoản';
+                document.getElementById('editAccountId').value = item.id;
+                document.getElementById('fieldCategory').value = item.category;
+                document.getElementById('fieldName').value = item.name;
+                document.getElementById('fieldPlatform').value = item.platform;
+                document.getElementById('fieldUsername').value = item.username;
+                document.getElementById('fieldPassword').value = item.password;
+                document.getElementById('fieldNote').value = item.note || '';
+            } else {
+                title.textContent = 'Thêm tài khoản mới';
+                document.getElementById('editAccountId').value = '';
+                if (currentCategory !== 'ALL') {
+                    document.getElementById('fieldCategory').value = currentCategory;
+                }
+            }
+
+            updatePlatformLabel();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAccountModal() {
+            const modal = document.getElementById('accountModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updatePlatformLabel() {
+            const cat = document.getElementById('fieldCategory').value;
+            const label = document.getElementById('platformLabel');
+            const input = document.getElementById('fieldPlatform');
+            if (cat === 'Hòm thư') {
+                label.innerHTML = 'Tên hòm thư / Nhà cung cấp <span class="text-red-500">*</span>';
+                input.placeholder = 'VD: Gmail, Outlook, Yahoo Mail, Mail cơ quan...';
+            } else if (cat === 'Trang web') {
+                label.innerHTML = 'Tên trang web / Đường dẫn URL <span class="text-red-500">*</span>';
+                input.placeholder = 'VD: https://example.com hoặc Tên hệ thống...';
+            } else {
+                label.innerHTML = 'Tên trang web hoặc tên hòm thư <span class="text-red-500">*</span>';
+                input.placeholder = 'VD: Địa chỉ trang web, ứng dụng hoặc hòm thư...';
+            }
+        }
+
+        function saveAccount() {
+            const id = document.getElementById('editAccountId').value;
+            const data = {
+                category: document.getElementById('fieldCategory').value,
+                name: document.getElementById('fieldName').value.trim(),
+                platform: document.getElementById('fieldPlatform').value.trim(),
+                username: document.getElementById('fieldUsername').value.trim(),
+                password: document.getElementById('fieldPassword').value,
+                note: document.getElementById('fieldNote').value.trim()
+            };
+
+            if (id) {
+                const idx = accounts.findIndex(a => a.id === id);
+                if (idx !== -1) {
+                    accounts[idx] = { ...accounts[idx], ...data };
+                    showToast('Đã cập nhật thông tin tài khoản!');
+                }
+            } else {
+                accounts.push({
+                    id: 'acc_' + Date.now(),
+                    ...data
+                });
+                showToast('Đã thêm tài khoản mới!');
+            }
+
+            persistAccounts();
+            renderTable();
+            closeAccountModal();
+        }
+
+        function generateRandomPassword() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%&*!';
+            let pass = '';
+            for (let i = 0; i < 14; i++) {
+                pass += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('fieldPassword').value = pass;
+            showToast('Đã tạo mật khẩu ngẫu nhiên!');
+        }
+
+        // ==================== XÓA TÀI KHOẢN ====================
+        function promptDelete(id) {
+            const item = accounts.find(a => a.id === id);
+            if (!item) return;
+            pendingDeleteId = id;
+            document.getElementById('deleteTargetName').textContent = `Bạn có chắc chắn muốn xóa "${item.name}" (${item.username})?`;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteId = null;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==================== ĐỔI MÃ CCCD & SAO LƯU ====================
+        function openChangeCccdModal() {
+            document.getElementById('changeCccdForm').reset();
+            document.getElementById('changeCccdError').classList.add('hidden');
+            const modal = document.getElementById('changeCccdModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeChangeCccdModal() {
+            const modal = document.getElementById('changeCccdModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openBackupModal() {
+            const modal = document.getElementById('backupModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBackupModal() {
+            const modal = document.getElementById('backupModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportData() {
+            const blob = new Blob([JSON.stringify(accounts, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `sao-luu-tai-khoan-${dateStr}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã tải xuống tệp sao lưu!');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        accounts = imported;
+                        persistAccounts();
+                        renderTable();
+                        closeBackupModal();
+                        showToast(`Đã khôi phục ${accounts.length} tài khoản!`);
+                    } else {
+                        showToast('Tệp sao lưu không đúng định dạng!');
+                    }
+                } catch (err) {
+                    showToast('Lỗi đọc tệp sao lưu!');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== TIỆN ÍCH ====================
+        function copyText(text, message) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(message || 'Đã sao chép!');
+            } catch (err) {
+                showToast('Không thể sao chép tự động.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeJs(str) {
+            if (!str) return '';
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+    </script>
+</body>
+</html>
